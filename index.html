@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetCarto — la carte vivante de votre réseau physique</title>
+<meta name="description" content="NetCarto cartographie, inventorie et gère le matériel réseau physique : plans d'étage, baies en 3D, câblage, stock et supervision. Un serveur chez vous, un simple lien pour l'équipe.">
+<meta name="theme-color" content="#0b1110">
+<meta property="og:title" content="NetCarto — la carte vivante de votre réseau physique">
+<meta property="og:description" content="Plans d'étage, baies en 3D, câblage, stock et supervision. Un serveur chez vous, un simple lien pour l'équipe.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="images/plan-sombre.webp">
+<link rel="icon" href="images/logo.svg" type="image/svg+xml">
+<link rel="preload" href="polices/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script>
+  /* Thème choisi avant le premier affichage, pour éviter un éclair de l'autre thème */
+  (function () {
+    try {
+      var t = localStorage.getItem('netcarto-site-theme');
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+    } catch (e) { /* stockage refusé : thème sombre */ }
+    document.documentElement.classList.add('js');
+  })();
+</script>
+</head>
+<body>
+
+<!-- Jeu d'icônes, dessinées au trait comme dans NetCarto -->
+<svg class="jeu" aria-hidden="true">
+  <symbol id="i-fleche" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-bas" viewBox="0 0 24 24"><path d="M12 4v14m-6-6 6 6 6-6"/></symbol>
+  <symbol id="i-telecharger" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-lune" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-soleil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 12h8m0-7v14m0-4h10m-5 0v4"/></symbol>
+  <symbol id="i-baie" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="1.5"/><path d="M8 7h8M8 11h8M8 15h8M9.5 18.5h.01"/></symbol>
+  <symbol id="i-cable" viewBox="0 0 24 24"><path d="M4 4v5a3 3 0 0 0 3 3h10a3 3 0 0 1 3 3v5M2 4h4m12 16h4"/></symbol>
+  <symbol id="i-stock" viewBox="0 0 24 24"><path d="m3 7.5 9-4.5 9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9"/></symbol>
+  <symbol id="i-oeil" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-fichier" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-bouclier" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4.5 3.2 7.7 7.5 9 4.3-1.3 7.5-4.5 7.5-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-sauvegarde" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4M12 8v4l3 2"/></symbol>
+  <symbol id="i-tableau" viewBox="0 0 24 24"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></symbol>
+  <symbol id="i-topo" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="5" rx="1"/><rect x="2.5" y="16.5" width="6" height="5" rx="1"/><rect x="15.5" y="16.5" width="6" height="5" rx="1"/><path d="M12 7.5V12m-6.5 4.5V12h13v4.5"/></symbol>
+  <symbol id="i-copier" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-coche" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-windows" viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.4v7.1H3zm9-1.3L21 3v8.5h-9zM3 13h7.5v7.1L3 19zm9 0h9v8l-9-1.2z"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/></symbol>
+  <symbol id="i-conteneur" viewBox="0 0 24 24"><path d="M3 12h3V9h3V6h3v6h3V9h3v3h3c0 5-4 8-9 8s-9-3-9-8zM6 12v-.01M9 12v-.01"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m5 0h5"/></symbol>
+  <symbol id="i-serveur" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></symbol>
+  <symbol id="i-lien" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-cadenas" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-ecran" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8m-4-4v4"/></symbol>
+</svg>
+
+<a class="evitement" href="#fonctions">Aller au contenu</a>
+
+<header class="barre" id="barre">
+  <a class="marque" href="#haut" aria-label="NetCarto, retour en haut de la page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5"/><path d="M5 17V7l7 10V7m4 0h3m-3 5h3m-3 5h3"/></svg>
+    <span>Net<b>Carto</b></span>
+  </a>
+  <nav class="liens" aria-label="Sections de la page">
+    <a href="#fonctions">Fonctions</a>
+    <a href="#apercu">Aperçu</a>
+    <a href="#principe">Principe</a>
+    <a href="#installer">Installer</a>
+    <a href="#nouveautes">Nouveautés</a>
+  </nav>
+  <div class="outils">
+    <a class="pastille" href="#nouveautes" title="Dernière version publiée">v<span data-version>0.25.0</span></a>
+    <button class="rond" id="theme" type="button" aria-label="Changer de thème" title="Thème clair ou sombre">
+      <svg class="ico si-sombre"><use href="#i-soleil"/></svg><svg class="ico si-clair"><use href="#i-lune"/></svg>
+    </button>
+    <a class="bouton plein petit" href="#installer"><svg class="ico"><use href="#i-telecharger"/></svg><span>Télécharger</span></a>
+  </div>
+</header>
+
+<main id="haut">
+
+<!-- ========== La scène : un étage en 3D, que le défilement fait vivre ========== -->
+<section class="scene" id="scene" aria-label="Présentation de NetCarto">
+  <div class="plateau">
+    <canvas id="toile" aria-hidden="true"></canvas>
+    <div class="voile" aria-hidden="true"></div>
+
+    <div class="acte hero" data-acte="0">
+      <p class="surtitre"><i></i>Cartographie · inventaire · câblage · supervision</p>
+      <h1>La carte vivante<br>de votre <em>réseau physique</em>.</h1>
+      <p class="chapo">NetCarto sait où est chaque prise, chaque baie, chaque câble.
+        Du plan de l'étage jusqu'au port du switch, en deux ou trois dimensions.
+        Un serveur chez vous, un simple lien pour l'équipe.</p>
+      <div class="actions">
+        <a class="bouton plein" href="#installer"><svg class="ico"><use href="#i-telecharger"/></svg>Télécharger la version <span data-version>0.25.0</span></a>
+        <a class="bouton" href="#apercu"><svg class="ico"><use href="#i-ecran"/></svg>Voir l'interface</a>
+      </div>
+      <ul class="faits">
+        <li><b>Windows, Linux, Docker</b><span>un seul serveur à installer</span></li>
+        <li><b>Rien sur les postes</b><span>tout se passe dans le navigateur</span></li>
+        <li><b>Vos données chez vous</b><span>aucun appel vers l'extérieur</span></li>
+      </ul>
+    </div>
+
+    <article class="acte recit" data-acte="1">
+      <span class="numero">01</span>
+      <h2>Le plan de l'étage</h2>
+      <p>Chaque pièce, chaque prise murale à sa place. On dessine l'étage à la souris, ou on l'importe depuis un fichier.</p>
+      <ul><li>Prises colorées selon leur état</li><li>Couverture des bornes Wi-Fi</li><li>Recherche par prise, port, adresse ou pièce</li></ul>
+    </article>
+    <article class="acte recit" data-acte="2">
+      <span class="numero">02</span>
+      <h2>Le câblage, de bout en bout</h2>
+      <p>De la prise du bureau au panneau de brassage, puis au port du switch : un clic trace le chemin complet.</p>
+      <ul><li>Cuivre et fibre, longueurs comprises</li><li>Impact d'une panne en un coup d'œil</li><li>Liaisons entre étages et bâtiments</li></ul>
+    </article>
+    <article class="acte recit" data-acte="3">
+      <span class="numero">03</span>
+      <h2>La baie, unité par unité</h2>
+      <p>La baie se visite en 3D, équipement par équipement, port par port. On voit ce qui est libre avant de se déplacer.</p>
+      <ul><li>Occupation, consommation, budget PoE</li><li>Ports libres, actifs ou en erreur</li><li>Remplacement d'un équipement guidé</li></ul>
+    </article>
+    <article class="acte recit" data-acte="4">
+      <span class="numero">04</span>
+      <h2>La topologie, sans la redessiner</h2>
+      <p>Les liaisons saisies une fois donnent le schéma logique. Branchée à votre supervision, la carte montre l'état réel.</p>
+      <ul><li>Lecture seule : NetCarto n'écrit jamais sur un équipement</li><li>PRTG, SNMP, Zabbix ou fichier JSON</li><li>Alertes rattachées à l'inventaire</li></ul>
+    </article>
+
+    <nav class="rail" aria-label="Étapes de la présentation">
+      <button type="button" data-aller="0" aria-label="Accueil"><i></i><span>Accueil</span></button>
+      <button type="button" data-aller="1" aria-label="Le plan"><i></i><span>Plan</span></button>
+      <button type="button" data-aller="2" aria-label="Le câblage"><i></i><span>Câblage</span></button>
+      <button type="button" data-aller="3" aria-label="La baie"><i></i><span>Baie</span></button>
+      <button type="button" data-aller="4" aria-label="La topologie"><i></i><span>Topologie</span></button>
+    </nav>
+    <a class="defiler" href="#fonctions" data-aller="1"><span>Faites défiler</span><svg class="ico"><use href="#i-bas"/></svg></a>
+  </div>
+</section>
+
+<!-- ========== Fonctions ========== -->
+<section class="bloc" id="fonctions">
+  <header class="tete montre">
+    <p class="surtitre"><i></i>Ce que fait NetCarto</p>
+    <h2>Tout le réseau physique, au même endroit.</h2>
+    <p>Fini le plan dans un dossier, l'inventaire dans un tableur et le câblage dans la tête d'un collègue.</p>
+  </header>
+  <div class="grille">
+    <article class="carte montre"><svg class="ico grand"><use href="#i-plan"/></svg><h3>Cartographie</h3>
+      <p>Sites, bâtiments, étages, pièces. Un plan en 2D, une pièce en 3D avec son mobilier, une baie en 3D.</p></article>
+    <article class="carte montre"><svg class="ico grand"><use href="#i-baie"/></svg><h3>Inventaire</h3>
+      <p>Chaque équipement avec son modèle, son emplacement, ses ports, son adresse et son firmware. Export en CSV.</p></article>
+    <article class="carte montre"><svg class="ico grand"><use href="#i-cable"/></svg><h3>Câblage</h3>
+      <p>Prises murales, panneaux, cordons, fibres. Le chemin d'une prise se trace jusqu'au switch.</p></article>
+    <article class="carte montre"><svg class="ico grand"><use href="#i-stock"/></svg><h3>Stock</h3>
+      <p>Le matériel en réserve est suivi comme le reste. Poser, retirer ou remplacer un équipement se fait en quelques clics.</p></article>
+    <article class="carte montre"><svg class="ico grand"><use href="#i-oeil"/></svg><h3>Supervision</h3>
+      <p>NetCarto lit PRTG, SNMP, Zabbix ou un fichier JSON, et place les états sur la carte. Il n'écrit jamais sur un équipement.</p></article>
+    <article class="carte montre"><svg class="ico grand"><use href="#i-tableau"/></svg><h3>Tableau de bord</h3>
+      <p>États des ports, firmwares, âge du matériel, adressage, liaisons entre bâtiments : ce qui demande une action remonte seul.</p></article>
+    <article class="carte montre"><svg class="ico grand"><use href="#i-fichier"/></svg><h3>Import par fichiers</h3>
+      <p>Étage, équipements, câblage : trois fichiers, chacun avec sa règle et un aperçu avant d'écrire quoi que ce soit.</p></article>
+    <article class="carte montre"><svg class="ico grand"><use href="#i-bouclier"/></svg><h3>Comptes et traçabilité</h3>
+      <p>Trois rôles : lecture, technicien, administrateur. Chaque modification est datée et signée dans le journal d'audit.</p></article>
+    <article class="carte montre"><svg class="ico grand"><use href="#i-sauvegarde"/></svg><h3>Sauvegardes</h3>
+      <p>Une sauvegarde automatique par jour, une de plus avant chaque mise à jour, et une restauration en une commande.</p></article>
+  </div>
+</section>
+
+<!-- ========== Aperçu : de vraies captures de la démonstration ========== -->
+<section class="bloc" id="apercu">
+  <header class="tete montre">
+    <p class="surtitre"><i></i>L'interface</p>
+    <h2>Ce que l'équipe voit, dans son navigateur.</h2>
+    <p>Ces images sont de vraies captures de NetCarto, avec son jeu de démonstration. Toutes les données affichées sont inventées.</p>
+  </header>
+  <div class="vitrine montre">
+    <div class="onglets" role="tablist" aria-label="Vues de NetCarto">
+      <button role="tab" type="button" aria-selected="true" data-vue="plan"><svg class="ico"><use href="#i-plan"/></svg>Plan 2D</button>
+      <button role="tab" type="button" aria-selected="false" data-vue="trace"><svg class="ico"><use href="#i-cable"/></svg>Tracé d'une prise</button>
+      <button role="tab" type="button" aria-selected="false" data-vue="baie"><svg class="ico"><use href="#i-baie"/></svg>Baie 3D</button>
+      <button role="tab" type="button" aria-selected="false" data-vue="piece"><svg class="ico"><use href="#i-stock"/></svg>Pièce 3D</button>
+      <button role="tab" type="button" aria-selected="false" data-vue="topologie"><svg class="ico"><use href="#i-topo"/></svg>Topologie</button>
+      <button role="tab" type="button" aria-selected="false" data-vue="inventaire"><svg class="ico"><use href="#i-fichier"/></svg>Inventaire</button>
+      <button role="tab" type="button" aria-selected="false" data-vue="tableau"><svg class="ico"><use href="#i-tableau"/></svg>Tableau de bord</button>
+    </div>
+    <div class="cadre" id="cadre">
+      <div class="fenetre">
+        <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span><svg class="ico"><use href="#i-cadenas"/></svg>https://netcarto.exemple:8443</span></div>
+        <div class="ecran">
+          <img id="capture" src="images/plan-sombre.webp" width="1920" height="1147" alt="NetCarto : plan d'un étage, avec ses pièces et ses prises murales" decoding="async">
+        </div>
+      </div>
+      <p class="legende" id="legende">Le plan d'un étage : les pièces, les prises murales colorées selon leur état, les bornes Wi-Fi et la baie du local technique.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Principe : un serveur, un lien ========== -->
+<section class="bloc" id="principe">
+  <div class="duo">
+    <div class="texte montre">
+      <p class="surtitre"><i></i>Le principe</p>
+      <h2>Un serveur chez vous. Un lien pour l'équipe.</h2>
+      <p>NetCarto s'installe une fois, sur un serveur de votre réseau. Ensuite, chacun l'ouvre dans son navigateur, avec son compte.</p>
+      <ul class="points">
+        <li><svg class="ico"><use href="#i-serveur"/></svg><div><b>Un seul endroit à tenir à jour</b><span>Windows 10, 11 ou Server, Debian, Ubuntu, ou Docker.</span></div></li>
+        <li><svg class="ico"><use href="#i-lien"/></svg><div><b>Rien à installer sur les postes</b><span>Un navigateur suffit, sur ordinateur comme sur téléphone.</span></div></li>
+        <li><svg class="ico"><use href="#i-cadenas"/></svg><div><b>Les données ne sortent pas</b><span>La page n'appelle aucune adresse extérieure. La base reste sur votre serveur.</span></div></li>
+        <li><svg class="ico"><use href="#i-oeil"/></svg><div><b>Lecture seule vers le réseau</b><span>NetCarto interroge votre supervision. Il ne modifie aucun équipement.</span></div></li>
+      </ul>
+    </div>
+    <figure class="schema montre" aria-label="Schéma : un serveur NetCarto au centre, les postes de l'équipe autour, la supervision en lecture seule">
+      <svg viewBox="0 0 520 420" role="img">
+        <title>Un serveur NetCarto, des navigateurs, une supervision lue en lecture seule</title>
+        <g class="s-liens">
+          <path id="l1" d="M260 205 C 200 150, 150 120, 96 96"/>
+          <path id="l2" d="M260 205 C 320 150, 370 120, 424 96"/>
+          <path id="l3" d="M260 205 C 200 250, 150 290, 96 318"/>
+          <path id="l4" d="M260 205 C 320 250, 370 290, 424 318"/>
+        </g>
+        <g class="s-flux">
+          <circle r="3.5"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#l1"/></animateMotion></circle>
+          <circle r="3.5"><animateMotion dur="3.8s" begin="-1.2s" repeatCount="indefinite"><mpath href="#l2"/></animateMotion></circle>
+          <circle r="3.5"><animateMotion dur="3.5s" begin="-2s" repeatCount="indefinite"><mpath href="#l3"/></animateMotion></circle>
+          <circle r="3.5" class="lecture"><animateMotion dur="4.2s" begin="-.6s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#l4"/></animateMotion></circle>
+        </g>
+        <g class="s-halo"><circle cx="260" cy="205" r="62"/><circle cx="260" cy="205" r="92"/></g>
+        <g class="s-serveur" transform="translate(260 205)">
+          <rect x="-46" y="-46" width="92" height="92" rx="20"/>
+          <path d="M-18 20V-20l22 40V-20m12 0h10m-10 20h10m-10 20h10"/>
+        </g>
+        <text class="s-nom" x="260" y="288" text-anchor="middle">Serveur NetCarto</text>
+        <text class="s-detail" x="260" y="306" text-anchor="middle">https · port 8443</text>
+        <g class="s-poste" transform="translate(96 96)"><rect x="-34" y="-24" width="68" height="44" rx="6"/><path d="M-14 30h28M0 20v10"/><text y="52" text-anchor="middle">Technicien</text></g>
+        <g class="s-poste" transform="translate(424 96)"><rect x="-34" y="-24" width="68" height="44" rx="6"/><path d="M-44 26h88"/><text y="52" text-anchor="middle">Administrateur</text></g>
+        <g class="s-poste" transform="translate(96 318)"><rect x="-17" y="-30" width="34" height="58" rx="7"/><path d="M-4 20h8"/><text y="52" text-anchor="middle">Sur le terrain</text></g>
+        <g class="s-poste lecture" transform="translate(424 318)"><rect x="-34" y="-22" width="68" height="16" rx="4"/><rect x="-34" y="0" width="68" height="16" rx="4"/><path d="M-24 -14h.01M-24 8h.01M-12 -14h32M-12 8h32"/><text y="40" text-anchor="middle">Supervision</text><text class="s-detail" y="56" text-anchor="middle">lecture seule</text></g>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<!-- ========== Faire décrire un étage par une IA ========== -->
+<section class="bloc" id="ia">
+  <div class="duo inverse">
+    <figure class="chaine montre" aria-label="Trois fichiers importés l'un après l'autre : l'étage, les équipements, puis le câblage">
+      <ol>
+        <li style="--n:0"><span class="pas">1</span><div><b>etage.json</b><small>les pièces, les prises, les baies</small></div><svg class="ico ok"><use href="#i-coche"/></svg></li>
+        <li style="--n:1"><span class="pas">2</span><div><b>equipements.csv</b><small>ce que chaque baie contient</small></div><svg class="ico ok"><use href="#i-coche"/></svg></li>
+        <li style="--n:2"><span class="pas">3</span><div><b>cablage.json</b><small>qui est relié à quoi</small></div><svg class="ico ok"><use href="#i-coche"/></svg></li>
+      </ol>
+      <div class="apercu-import" style="--n:3">
+        <span class="etiquette">Aperçu avant import</span>
+        <p><b>10</b> pièces · <b>18</b> prises · <b>1</b> baie · <b>3</b> équipements · <b>37</b> liaisons</p>
+        <div class="choix"><span class="case" aria-hidden="true"></span>Joindre les adresses IP, MAC et numéros de série <em>— décoché par défaut</em></div>
+      </div>
+    </figure>
+    <div class="texte montre">
+      <p class="surtitre"><i></i>Saisie accélérée</p>
+      <h2>Faites décrire un étage par une IA, sans lui ouvrir la porte.</h2>
+      <p>NetCarto prépare un dossier : la consigne, les règles des fichiers et l'état du bâtiment.
+        Vous le donnez à l'assistant de votre choix. Il pose ses questions, puis écrit trois fichiers.</p>
+      <ul class="points">
+        <li><svg class="ico"><use href="#i-fichier"/></svg><div><b>Par fichiers, avec aperçu</b><span>Rien n'est écrit dans la base avant que vous ayez vu et validé le résultat.</span></div></li>
+        <li><svg class="ico"><use href="#i-cadenas"/></svg><div><b>Aucun accès direct</b><span>L'IA ne se connecte jamais à NetCarto. Elle ne voit que le dossier que vous lui donnez.</span></div></li>
+        <li><svg class="ico"><use href="#i-bouclier"/></svg><div><b>Vous choisissez ce qui sort</b><span>Adresses et numéros de série restent hors du dossier, sauf si vous cochez la case.</span></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ========== Confiance : ce qui est vérifié ========== -->
+<section class="bloc" id="confiance">
+  <header class="tete montre">
+    <p class="surtitre"><i></i>Vérifié à chaque modification</p>
+    <h2>Un logiciel qui se contrôle lui-même.</h2>
+    <p>Chaque changement du code relance tous les essais, sous Linux et sous Windows Server, avant d'être publié.</p>
+  </header>
+  <div class="chiffres">
+    <div class="chiffre montre"><b data-compte="128">128</b><span>scénarios joués dans un vrai navigateur</span></div>
+    <div class="chiffre montre"><b data-compte="143">143</b><span>essais du serveur et de sa base</span></div>
+    <div class="chiffre montre"><b data-compte="40">40</b><span>attaques rejouées contre le serveur</span></div>
+    <div class="chiffre montre"><b data-compte="39">39</b><span>essais du module de supervision</span></div>
+  </div>
+  <p class="mention montre">Ces contrôles réduisent le risque ; ils ne remplacent pas un audit de sécurité mené par un spécialiste.
+    L'installation réelle est rejouée sous Windows Server 2022 et 2025 et sous Debian ; elle a aussi été déroulée sous Windows 11 et Windows Server 2019.</p>
+</section>
+
+<!-- ========== Installer ========== -->
+<section class="bloc" id="installer">
+  <header class="tete montre">
+    <p class="surtitre"><i></i>Installer</p>
+    <h2>Version <span data-version>0.25.0</span><small data-date> — 30 décembre 2026</small></h2>
+    <p>Choisissez la forme qui convient à votre serveur. Dans tous les cas, l'équipe ouvre ensuite
+      <code>https://&lt;adresse-du-serveur&gt;:8443</code> dans son navigateur.</p>
+  </header>
+  <div class="paquets">
+    <article class="paquet vedette montre">
+      <div class="entete"><svg class="ico grand"><use href="#i-windows"/></svg><div><h3>Windows — installateur</h3><span>Windows 10, 11 et Server, 64 bits</span></div><em>Le plus simple</em></div>
+      <p>Un seul fichier. Un double-clic installe NetCarto comme un service qui démarre avec Windows. Relancé plus tard, il met à jour en gardant les données.</p>
+      <a class="bouton plein large" data-lien="exe" href="https://github.com/DevaradjaLessy/Inventaire-r-seau/releases/download/v0.25.0/NetCarto-windows-0.25.0.exe"><svg class="ico"><use href="#i-telecharger"/></svg><span data-nom="exe">NetCarto-windows-0.25.0.exe</span><small data-taille="exe">38,9 Mo</small></a>
+      <div class="somme"><span>SHA-256</span><code data-somme="exe">b50f9750e36cf66f715317dcaa19e23e7097c6d1a8048b58ba4e2c3a8d93d394</code><button type="button" class="copier" data-copier="exe" aria-label="Copier la somme de contrôle"><svg class="ico"><use href="#i-copier"/></svg></button></div>
+      <p class="note">Le fichier n'est pas signé : Windows peut afficher un avertissement au premier lancement. La somme de contrôle permet de vérifier le fichier téléchargé.</p>
+    </article>
+    <article class="paquet montre">
+      <div class="entete"><svg class="ico grand"><use href="#i-archive"/></svg><div><h3>Windows — archive</h3><span>même contenu, à extraire</span></div></div>
+      <p>Pour essayer sans rien installer (<code>Essayer.cmd</code>), ou pour installer avec des options : un autre port, sans toucher au pare-feu.</p>
+      <a class="bouton large" data-lien="zip" href="https://github.com/DevaradjaLessy/Inventaire-r-seau/releases/download/v0.25.0/NetCarto-windows-0.25.0.zip"><svg class="ico"><use href="#i-telecharger"/></svg><span data-nom="zip">NetCarto-windows-0.25.0.zip</span><small data-taille="zip">39,2 Mo</small></a>
+      <div class="somme"><span>SHA-256</span><code data-somme="zip">eeed52f48ae011e29353e2ae299bb4d7835ad9b3ec5d83ac25921d75b96d9013</code><button type="button" class="copier" data-copier="zip" aria-label="Copier la somme de contrôle"><svg class="ico"><use href="#i-copier"/></svg></button></div>
+    </article>
+    <article class="paquet montre">
+      <div class="entete"><svg class="ico grand"><use href="#i-conteneur"/></svg><div><h3>Docker</h3><span>Linux avec Docker Compose</span></div></div>
+      <p>Téléchargez le code de la version, puis lancez ces commandes depuis son dossier. L'image est construite sur place.</p>
+      <div class="commande"><code>docker compose up -d</code><button type="button" class="copier" data-texte="docker compose up -d" aria-label="Copier la commande"><svg class="ico"><use href="#i-copier"/></svg></button></div>
+      <div class="commande"><code>docker compose logs netcarto</code><button type="button" class="copier" data-texte="docker compose logs netcarto" aria-label="Copier la commande"><svg class="ico"><use href="#i-copier"/></svg></button></div>
+      <a class="bouton large" data-lien="source" href="https://github.com/DevaradjaLessy/Inventaire-r-seau/archive/refs/tags/v0.25.0.zip"><svg class="ico"><use href="#i-telecharger"/></svg><span>Code de la version <span data-version>0.25.0</span></span><small>.zip</small></a>
+    </article>
+    <article class="paquet montre">
+      <div class="entete"><svg class="ico grand"><use href="#i-terminal"/></svg><div><h3>Debian et Ubuntu</h3><span>sans Docker, service systemd</span></div></div>
+      <p>Téléchargez le code de la version, puis lancez le script depuis son dossier. Il installe son propre Node.js et démarre le service.</p>
+      <div class="commande"><code>sudo installation/linux/installer.sh</code><button type="button" class="copier" data-texte="sudo installation/linux/installer.sh" aria-label="Copier la commande"><svg class="ico"><use href="#i-copier"/></svg></button></div>
+      <a class="bouton large" data-lien="source" href="https://github.com/DevaradjaLessy/Inventaire-r-seau/archive/refs/tags/v0.25.0.zip"><svg class="ico"><use href="#i-telecharger"/></svg><span>Code de la version <span data-version>0.25.0</span></span><small>.zip</small></a>
+    </article>
+  </div>
+  <ol class="etapes montre">
+    <li><b>Installez</b><span>La fenêtre affiche l'adresse du serveur et un code d'initialisation, à usage unique.</span></li>
+    <li><b>Créez le compte administrateur</b><span>Ouvrez l'adresse, saisissez le code, choisissez votre mot de passe.</span></li>
+    <li><b>Donnez le lien à l'équipe</b><span>Créez un compte par personne, avec le rôle qui lui convient.</span></li>
+  </ol>
+  <p class="mention montre">Une mise à jour remplace le programme, jamais vos données : une sauvegarde est faite avant, et l'ancienne version est remise en service si la nouvelle ne démarre pas.</p>
+</section>
+
+<!-- ========== Nouveautés ========== -->
+<section class="bloc" id="nouveautes">
+  <header class="tete montre">
+    <p class="surtitre"><i></i>Nouveautés</p>
+    <h2>Ce qui change, version après version.</h2>
+  </header>
+  <div class="versions" id="versions">
+    <article class="version montre">
+      <header><b>0.25.0</b><time>30 décembre 2026</time></header>
+      <p>Corrections issues d'un essai complet sous Windows 11 et Windows Server 2019, et un installateur en un seul fichier.</p>
+    </article>
+  </div>
+</section>
+
+</main>
+
+<footer class="pied">
+  <div class="marque">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5"/><path d="M5 17V7l7 10V7m4 0h3m-3 5h3m-3 5h3"/></svg>
+    <span>Net<b>Carto</b></span>
+  </div>
+  <p>Cartographie, inventaire et gestion du matériel réseau physique.</p>
+  <p class="fin">Version <span data-version>0.25.0</span> · Les captures et les exemples de cette page ne montrent que des données inventées.</p>
+</footer>
+
+<div class="bulle" id="bulle" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/site.js"></script>
+<script type="module" src="js/scene.js"></script>
+</body>
+</html>

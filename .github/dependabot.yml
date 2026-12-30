@@ -1,0 +1,7 @@
+# Les actions GitHub utilisées par le site sont tenues à jour par des propositions hebdomadaires.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

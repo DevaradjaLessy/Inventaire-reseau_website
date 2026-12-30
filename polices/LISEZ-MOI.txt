@@ -1,0 +1,7 @@
+Polices hébergées par le site, pour ne dépendre d'aucune adresse extérieure.
+
+inter-latin.woff2           Inter, par Rasmus Andersson.            Licence SIL Open Font License 1.1.
+space-grotesk-latin.woff2   Space Grotesk, par Florian Karsten.     Licence SIL Open Font License 1.1.
+
+Fichiers variables (graisses 400 à 700), jeu de caractères latin, tels que distribués par Google Fonts.
+Texte de la licence : https://openfontlicense.org
