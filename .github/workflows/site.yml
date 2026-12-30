@@ -35,7 +35,8 @@ jobs:
       - name: Dernière version publiée de NetCarto
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node outils/actualiser-version.mjs || echo "::warning::La dernière version n'a pas pu être relue : le site garde ses dernières données connues."
+        run: |
+          node outils/actualiser-version.mjs || echo "::warning::La dernière version n'a pas pu être relue. Le site garde ses dernières données connues."
       - name: Fichiers du site
         run: |
           mkdir _site
